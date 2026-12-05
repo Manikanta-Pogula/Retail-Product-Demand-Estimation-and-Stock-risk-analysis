@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RetailInsight – Retail Demand &amp; Stock Management</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">📦</div>
+      <div><b>RetailInsight</b><small>Retail Demand &amp; Stock Management</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-page="dashboard" class="active"><span class="ico">📊</span> Dashboard</button>
+      <button data-page="check"><span class="ico">🔍</span> Check a Product</button>
+      <button data-page="stock"><span class="ico">🗃️</span> My Stock</button>
+      <button data-page="season"><span class="ico">🎄</span> Season Alerts</button>
+      <button data-page="how"><span class="ico">💡</span> How It Works</button>
+    </nav>
+    <div class="sidebar-foot">
+      <span>College project · RPDESRA</span>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="spacer"></div>
+      <div class="api-status" id="apiStatus" title="Connection to the prediction server">
+        <span class="dot" id="apiDot"></span><span class="txt" id="apiText">Checking server…</span>
+      </div>
+      <div class="user-chip"><div class="avatar">DB</div><span id="dbText">Database…</span></div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ DASHBOARD ============ -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-head">
+          <h2>Dashboard</h2>
+          <p>All <b id="sTotal">—</b> products at a glance. Open a list to see more.</p>
+        </div>
+        <div id="dashNotice"></div>
+
+        <div class="grid stats six">
+          <div class="card stat high"><div class="label">HIGH risk</div><div class="value" id="sHigh">—</div><div class="hint">Order now</div></div>
+          <div class="card stat medium"><div class="label">MEDIUM risk</div><div class="value" id="sMed">—</div><div class="hint">Order soon</div></div>
+          <div class="card stat low"><div class="label">LOW risk</div><div class="value" id="sLow">—</div><div class="hint">Stock looks safe</div></div>
+          <div class="card stat high"><div class="label">Money at risk</div><div class="value" id="sMoney">—</div><div class="hint" id="sMoneyHint">Sales you can lose if stock runs out</div></div>
+          <div class="card stat medium"><div class="label">Cash stuck in dead stock</div><div class="value" id="sStuck">—</div><div class="hint" id="sStuckHint">Products that are not selling</div></div>
+          <div class="card stat info"><div class="label">Season alerts</div><div class="value" id="sSeason">—</div><div class="hint">Busy period within 8 weeks</div></div>
+        </div>
+
+        <div class="grid two">
+          <div class="card">
+            <h3>Weekly sales and forecast <span class="tag-real">real data + model</span></h3>
+            <p class="sub" id="trendSub">Units sold per week (all products), and the next 4 weeks</p>
+            <div class="chart-box"><canvas id="chTrend"></canvas></div>
+          </div>
+          <div class="card">
+            <h3>Stockout risk split <span class="tag-real">all products</span></h3>
+            <p class="sub">Share of products at each risk level</p>
+            <div class="chart-box"><canvas id="chRisk"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <div class="card list-card">
+            <h3>Needs attention</h3>
+            <p class="sub">The 5 most urgent products</p>
+            <ul class="mini-list" id="urgentList"></ul>
+            <div class="card-foot" id="urgentFoot"></div>
+          </div>
+          <div class="card list-card">
+            <h3>Season soon</h3>
+            <p class="sub">Products with a busy period coming</p>
+            <ul class="mini-list" id="seasonList5"></ul>
+            <div class="card-foot" id="seasonFoot"></div>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <div class="card list-card">
+            <h3>Top sellers: A, B, C <span class="tag-real">by sales money</span></h3>
+            <p class="sub">A products bring most of your money, so order them first</p>
+            <div class="abc-bar" id="abcBar"></div>
+            <div class="abc-legend" id="abcLegend"></div>
+            <ul class="mini-list" id="abcTop"></ul>
+            <div class="card-foot"><a href="#stock" data-go="stock" data-abc="A">View all A products →</a></div>
+          </div>
+          <div class="card list-card">
+            <h3>Dead stock: clearance sale</h3>
+            <p class="sub" id="deadSub">Products with no sale for weeks. Cash is stuck on the shelf.</p>
+            <ul class="mini-list" id="deadList"></ul>
+            <div class="card-foot" id="deadFoot"></div>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <div class="card">
+            <h3>Top 8 products: demand vs stock</h3>
+            <p class="sub">Predicted demand for the next 4 weeks and the stock on hand</p>
+            <div class="chart-box"><canvas id="chCompare"></canvas></div>
+          </div>
+          <div class="card list-card">
+            <h3>Recent checks</h3>
+            <p class="sub">The last 5 products checked on this page</p>
+            <ul class="mini-list" id="recentList"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CHECK A PRODUCT ============ -->
+      <section class="page" id="page-check">
+        <div class="page-head">
+          <h2>Check a Product</h2>
+          <p>Find a product, enter how much you have, and see if you might run out.</p>
+        </div>
+        <div class="grid split">
+          <div class="card">
+            <h3>1. Find your product</h3>
+            <p class="sub">Type a product name (e.g. “heart”) or a stock code (e.g. 85123A).</p>
+            <div style="display:flex; gap:8px">
+              <input id="searchInput" placeholder="Search by name or stock code…" autocomplete="off" />
+              <button class="btn btn-primary" id="searchBtn">Search</button>
+            </div>
+            <div id="searchResults"></div>
+          </div>
+
+          <div class="card">
+            <h3>2. Enter your stock details</h3>
+            <p class="sub">We need these two numbers to judge the risk.</p>
+            <div id="selectedBox" class="notice info">No product selected yet.</div>
+            <form id="predictForm" novalidate>
+              <div class="form-row">
+                <div class="field">
+                  <label for="stockInput">Current stock (units)</label>
+                  <input id="stockInput" type="number" min="0" step="1" placeholder="e.g. 400" />
+                  <div class="field-error" id="stockErr"></div>
+                </div>
+                <div class="field">
+                  <label for="leadInput">Supplier lead time (days)</label>
+                  <input id="leadInput" type="number" min="1" max="90" step="1" value="7" />
+                  <div class="field-error" id="leadErr"></div>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-block" id="predictBtn" type="submit">Predict Demand</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="predictResult" style="margin-top:18px"></div>
+      </section>
+
+      <!-- ============ MY STOCK ============ -->
+      <section class="page" id="page-stock">
+        <div class="page-head">
+          <h2>My Stock</h2>
+          <p>Every product with its stock, forecast and risk. The most urgent are first.</p>
+        </div>
+        <div class="notice info" id="sampleNote" hidden>
+          <b>Sample stock.</b> The dataset has no stock column, so the starting stock and refill days are sample numbers.
+          Products you change are marked as yours.
+        </div>
+        <div class="card">
+          <div class="toolbar">
+            <input id="stockSearch" placeholder="Search code or name…" />
+            <select id="stockFilter">
+              <option value="ALL">All risk levels</option>
+              <option value="HIGH">HIGH only</option>
+              <option value="MEDIUM">MEDIUM only</option>
+              <option value="LOW">LOW only</option>
+            </select>
+            <select id="stockClass">
+              <option value="ALL">All classes</option>
+              <option value="A">A: top sellers</option>
+              <option value="B">B: middle</option>
+              <option value="C">C: slow sellers</option>
+            </select>
+            <select id="stockDead">
+              <option value="0">All products</option>
+              <option value="1">Dead stock only</option>
+            </select>
+            <div class="spacer"></div>
+            <button class="btn btn-ghost" id="resetStock">Reset sample stock</button>
+            <button class="btn btn-primary" id="addStockBtn">＋ Check a product</button>
+          </div>
+          <div id="stockTable"></div>
+          <div class="pager" id="stockPager"></div>
+        </div>
+      </section>
+
+      <!-- ============ SEASON ALERTS ============ -->
+      <section class="page" id="page-season">
+        <div class="page-head">
+          <h2>Season Alerts</h2>
+          <p>Products that usually sell much more in a certain period. Get ready before it starts.</p>
+        </div>
+        <div id="seasonDate" class="notice info" hidden></div>
+
+        <div class="card" style="margin-bottom:18px">
+          <h3>Look up any product</h3>
+          <p class="sub">Search a product to see its forecast and season.</p>
+          <div style="display:flex; gap:8px">
+            <input id="seasonSearch" placeholder="Search by name or stock code…" autocomplete="off" />
+            <button class="btn btn-primary" id="seasonSearchBtn">Search</button>
+          </div>
+          <div id="seasonResults"></div>
+        </div>
+
+        <h3 style="margin:6px 0 4px" id="seasonTitle">Busy season coming</h3>
+        <p class="sub" style="color:var(--muted);font-size:13px;margin-bottom:12px">The pattern comes from one year of sales, so use it as a reminder, not a promise.</p>
+        <div class="season-grid" id="seasonList"></div>
+        <div id="seasonMoreBox" style="margin-top:16px;text-align:center"></div>
+      </section>
+
+      <!-- ============ HOW IT WORKS ============ -->
+      <section class="page" id="page-how">
+        <div class="page-head">
+          <h2>How It Works</h2>
+          <p>A simple explanation of how RetailInsight predicts demand and warns you about stockouts.</p>
+        </div>
+        <div class="card" style="margin-bottom:18px">
+          <div class="steps">
+            <div class="step"><div><h4>Historical sales data collection</h4>
+              <p>The system starts from past sales records – every invoice line with the product, quantity, price, date and customer. This project uses the public “Online Retail” dataset (about 540,000 rows, Dec 2010 – Dec 2011).</p></div></div>
+            <div class="step"><div><h4>Data preprocessing</h4>
+              <p>The data is cleaned: non-product codes (like postage or fees) are removed, cancelled/returned orders are separated from real sales, and sales are added up week by week for each product. Products with too little selling history are left out, and weeks with no sales are filled in as zero.</p></div></div>
+            <div class="step"><div><h4>Feature engineering</h4>
+              <p>For each product the model is given helpful clues: sales of the last 4 weeks, 4-week and 8-week averages, the recent trend, price and price change, how many weeks since the last sale, how much sales jump around, the share of big bulk orders, the return/cancel rate, the repeat-buyer rate and the number of customers.</p></div></div>
+            <div class="step"><div><h4>Machine Learning model training</h4>
+              <p>Several models were compared on weeks the model had never seen (a time-based split, so it never “peeks” at the future). The Random Forest was chosen and tuned. One forest predicts the 4-week total, and four more predict the shape of weeks 1 to 4.</p></div></div>
+            <div class="step"><div><h4>Demand prediction using Random Forest Regression</h4>
+              <p>A Random Forest Regression is a group of many decision trees. Each tree gives its own estimate and the forest averages them, which makes the forecast steadier. The result is the expected number of units to be sold in each of the next four weeks.</p></div></div>
+            <div class="step"><div><h4>Stockout risk calculation (a rule, not a model)</h4>
+              <p>Stockout risk is <b>not</b> predicted by a separate trained classification model. It is a simple rule using your current stock and the supplier lead time. We use the forecast to work out how many days your stock will last, then compare that with the days the supplier needs to deliver:</p>
+              <div class="rule-box">
+                <div class="HIGH"><span class="badge HIGH">HIGH</span><br />Stock runs out <b>before</b> the refill arrives.</div>
+                <div class="MEDIUM"><span class="badge MEDIUM">MEDIUM</span><br />Stock lasts less than <b>1.5×</b> the lead time (small cushion).</div>
+                <div class="LOW"><span class="badge LOW">LOW</span><br />Stock lasts <b>1.5× the lead time or more</b>.</div>
+              </div>
+              <p style="margin-top:10px">If the risk is HIGH or MEDIUM, the suggested reorder quantity covers the lead time plus one extra week with a 50% safety cushion, minus the stock you already hold.</p></div></div>
+            <div class="step"><div><h4>Saving your stock (MySQL database)</h4>
+              <p>Your stock numbers and refill days are saved in a cloud MySQL database, so they are still there when you reopen the page. Only two small tables are used: <b>stock_items</b> (stock and refill days for each product) and <b>check_history</b> (your recent checks). The forecasts are not stored; the model makes them when the server starts. The dataset has no stock column, so the first stock numbers are sample data.</p></div></div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:18px">
+          <h3>Three money tools for the shop owner</h3>
+          <ul class="insights" style="margin-top:8px">
+            <li><b>Money at risk:</b> if a product runs out before the refill arrives, we multiply the sales you cannot serve by the product's average price. It is shown in pounds (£), because the data is from a UK shop.</li>
+            <li><b>A, B, C classes:</b> products are ranked by the money they are expected to bring in over the next 4 weeks. A = the top products that make 80% of the money, B = the next 15%, C = the last 5%. Order and watch the A products first.</li>
+            <li><b>Dead stock:</b> a product with stock but no sale for 4 weeks or more. The cash stuck = stock × price. The idea is a clearance sale (for example 20% off) to free the cash.</li>
+          </ul>
+        </div>
+        <div class="notice info"><b>Good to know:</b> forecasts are estimates, not guarantees. The model was trained on data that ends in the first week of December 2011, so forecasts start from the week after that date – with live shop data they would start from today.</div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="vendor/chart.umd.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
